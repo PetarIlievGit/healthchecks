@@ -26,3 +26,6 @@ class ChecksPage:
         text = self.row(name).inner_text()
         uuid = re.search(r"/ping/\s*([0-9a-f-]{36})", text).group(1)
         return f"{base_url}/ping/{uuid}"
+    
+    def open_details(self, name):
+        self.row(name).get_by_title("Show Details").click()
