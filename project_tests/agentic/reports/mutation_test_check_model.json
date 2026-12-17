@@ -1,0 +1,36 @@
+{
+  "killed": 30,
+  "total": 35,
+  "survived": [
+    {
+      "function": "get_grace_start",
+      "line": 300,
+      "change": "True -> False",
+      "code": "def get_grace_start(self, *, with_started: bool = False) -> datetime | None:"
+    },
+    {
+      "function": "get_grace_start",
+      "line": 324,
+      "change": "and -> or",
+      "code": "elif self.kind == \"oncalendar\" or self.status == \"up\":"
+    },
+    {
+      "function": "get_grace_start",
+      "line": 334,
+      "change": "!= -> ==",
+      "code": "if with_started and self.last_start and self.status == \"down\":"
+    },
+    {
+      "function": "get_grace_start",
+      "line": 334,
+      "change": "\"down\" -> \"up\"",
+      "code": "if with_started and self.last_start and self.status != \"up\":"
+    },
+    {
+      "function": "get_status",
+      "line": 360,
+      "change": ">= -> >",
+      "code": "if frozen_now > self.last_start + self.grace:"
+    }
+  ]
+}

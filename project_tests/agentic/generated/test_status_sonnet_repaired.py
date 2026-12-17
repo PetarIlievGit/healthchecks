@@ -343,3 +343,11 @@ def test_get_status_oncalendar_schedule_exhausted_stays_up():
         last_ping=datetime(2019, 6, 1, 0, 0, 0, tzinfo=timezone.utc),
     )
     assert check.get_status() == "up"
+    
+@freeze_time(NOW)
+def test_get_grace_start_default_includes_last_start():
+    check = make_check(
+        last_ping=NOW - timedelta(minutes=10),
+        last_start=NOW - timedelta(minutes=5),
+    )
+    assert check.get_grace_start() == NOW - timedelta(minutes=5)
