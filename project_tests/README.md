@@ -13,7 +13,7 @@ All test code is in this `project_tests` folder. The application code is unchang
 | End-to-end testing | pytest, Playwright, Page Object Model | 6 | `e2e/` |
 | API testing | pytest, requests | 16 | `api/` |
 | Agentic testing | Claude Code (headless), pytest-django, freezegun | 98 | `agentic/` |
-| Mutation testing | custom mutation tester (ast, tokenize) | 35 mutants | `agentic/mutation_test.py` |
+| Mutation testing | custom mutation tester (ast, tokenize) | 35 mutants | `mutation/` |
 
 ## Structure
 
@@ -31,9 +31,11 @@ project_tests/
 │   ├── generator.py           agent that writes tests for Check.get_status / get_grace_start
 │   ├── checker.py             agent that reviews the generated tests
 │   ├── repair.py              generator fixes the tests the checker flagged
-│   ├── mutation_test.py       mutation tester for get_status / get_grace_start
 │   ├── generated/             tests written by the agent (original and repaired)
-│   └── reports/               checker reviews and mutation results (JSON)
+│   └── reports/               checker reviews (JSON)
+├── mutation/
+│   ├── mutation_test.py       mutation tester for get_status / get_grace_start
+│   └── reports/               mutation results (JSON)
 └── requirements.txt
 ```
 
@@ -82,8 +84,8 @@ python project_tests/agentic/repair.py project_tests/agentic/generated/test_stat
 Mutation testing:
 
 ```
-python project_tests/agentic/mutation_test.py project_tests/agentic/generated/test_status_sonnet_repaired.py
-python project_tests/agentic/mutation_test.py hc/api/tests/test_check_model.py
+python project_tests/mutation/mutation_test.py project_tests/agentic/generated/test_status_sonnet_repaired.py
+python project_tests/mutation/mutation_test.py hc/api/tests/test_check_model.py
 ```
 
 ## Results
@@ -111,3 +113,5 @@ The maintainers also test this logic in other test files, so the comparison cove
 | Mockito | freezegun / time-machine replace the system clock |
 | Selenium: locators, waits, Page Object Model | Playwright E2E tests with page objects and auto-waiting |
 | API testing with Postman | API tests written as code with requests |
+
+New tools not covered in the course: pytest, Playwright, pytest-django, freezegun, Claude Code agents, mutation testing.
