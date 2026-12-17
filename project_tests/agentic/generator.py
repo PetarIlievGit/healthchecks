@@ -24,6 +24,9 @@ Rules:
 
 Reply with only one Python code block containing the complete test file, nothing else."""
 
+PLAIN_PROMPT = """Read the file hc/api/models.py and write pytest unit tests for Check.get_status and Check.get_grace_start.
+Import Check from hc.api.models.
+Reply with only one Python code block containing the complete test file, nothing else."""
 
 def run_agent(prompt, model):
     claude = shutil.which("claude")
@@ -47,9 +50,12 @@ def extract_code(text):
 
 def main():
     model = sys.argv[1] if len(sys.argv) > 1 else "sonnet"
+    variant = sys.argv[2] if len(sys.argv) > 2 else "course"
+    prompt = PROMPT if variant == "course" else PLAIN_PROMPT
     OUT_DIR.mkdir(exist_ok=True)
-    code = extract_code(run_agent(PROMPT, model))
-    out_file = OUT_DIR / f"test_status_{model}.py"
+    code = extract_code(run_agent(prompt, model))
+    suffix = "" if variant == "course" else "_plain"
+    out_file = OUT_DIR / f"test_status_{model}{suffix}.py"
     out_file.write_text(code, encoding="utf-8")
     print(f"Saved {out_file}")
 

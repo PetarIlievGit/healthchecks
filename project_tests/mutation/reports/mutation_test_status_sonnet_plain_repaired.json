@@ -1,0 +1,12 @@
+{
+  "killed": 34,
+  "total": 35,
+  "survived": [
+    {
+      "function": "get_grace_start",
+      "line": 324,
+      "change": "and -> or",
+      "code": "elif self.kind == \"oncalendar\" or self.status == \"up\":"
+    }
+  ]
+}

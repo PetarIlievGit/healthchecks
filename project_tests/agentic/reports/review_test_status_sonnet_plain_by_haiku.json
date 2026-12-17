@@ -1,0 +1,147 @@
+[
+  {
+    "test": "test_grace_start_none_for_inactive_status",
+    "verdict": "VALID",
+    "reason": "New, paused and down checks with no last_start correctly return None, matching the code's early NEVER path."
+  },
+  {
+    "test": "test_grace_start_simple_up",
+    "verdict": "VALID",
+    "reason": "For a simple up check the grace start is last_ping plus timeout, as the code computes."
+  },
+  {
+    "test": "test_grace_start_cron_up",
+    "verdict": "VALID",
+    "reason": "The next hourly cron slot after 10:30 UTC is 11:00 UTC, which matches the code's CronSim result."
+  },
+  {
+    "test": "test_grace_start_cron_result_is_utc",
+    "verdict": "VALID",
+    "reason": "The result is converted back to UTC, so the utcoffset check and the 11:00 UTC value are both correct for Europe/Sofia."
+  },
+  {
+    "test": "test_grace_start_cron_respects_timezone",
+    "verdict": "VALID",
+    "reason": "12:00 Sofia time on 2024-06-01 is 09:00 UTC, which is what the code returns when the schedule is evaluated in the check's timezone."
+  },
+  {
+    "test": "test_grace_start_oncalendar_up",
+    "verdict": "VALID",
+    "reason": "The hourly OnCalendar schedule after 10:30 UTC yields 11:00 UTC, consistent with the passing result."
+  },
+  {
+    "test": "test_grace_start_oncalendar_exhausted_returns_none",
+    "verdict": "VALID",
+    "reason": "A schedule with no future occurrences raises StopIteration, which the code maps to NEVER and then to None."
+  },
+  {
+    "test": "test_grace_start_with_started_uses_earlier_last_start",
+    "verdict": "VALID",
+    "reason": "When last_start is earlier than the expected time, min() returns last_start, as asserted."
+  },
+  {
+    "test": "test_grace_start_with_started_keeps_earlier_expected_time",
+    "verdict": "WRONG_EXPECTATION",
+    "reason": "last_start (NOW minus 1 minute) is earlier than last_ping plus timeout, so min() correctly returns last_start and the test's expectation is backwards."
+  },
+  {
+    "test": "test_grace_start_without_started_ignores_last_start",
+    "verdict": "VALID",
+    "reason": "With with_started=False the old last_start is ignored and the result is last_ping plus timeout, which the assertion checks."
+  },
+  {
+    "test": "test_grace_start_new_check_with_last_start",
+    "verdict": "VALID",
+    "reason": "A new check with last_start returns last_start because min(NEVER, last_start) yields it, as the code does."
+  },
+  {
+    "test": "test_grace_start_down_ignores_last_start",
+    "verdict": "VALID",
+    "reason": "The code skips the last_start override for down checks, so None is correct."
+  },
+  {
+    "test": "test_status_passthrough_for_inactive",
+    "verdict": "VALID",
+    "reason": "new, paused and down statuses with no last_start are returned unchanged by get_status."
+  },
+  {
+    "test": "test_status_up_before_grace_start",
+    "verdict": "VALID",
+    "reason": "The grace start is 23 hours away, so the status is up."
+  },
+  {
+    "test": "test_status_grace_at_grace_start_boundary",
+    "verdict": "VALID",
+    "reason": "At exactly grace_start the code returns grace because the comparison is >=, which the test checks."
+  },
+  {
+    "test": "test_status_grace_inside_grace_period",
+    "verdict": "VALID",
+    "reason": "The time is 30 minutes after grace_start and before grace_end, so grace is correct."
+  },
+  {
+    "test": "test_status_down_at_grace_end_boundary",
+    "verdict": "VALID",
+    "reason": "At exactly grace_end the code returns down because the comparison is >=."
+  },
+  {
+    "test": "test_status_down_after_grace_end",
+    "verdict": "VALID",
+    "reason": "Three days after the last ping is well past grace_end, so down is correct."
+  },
+  {
+    "test": "test_status_up_just_before_grace_start",
+    "verdict": "VALID",
+    "reason": "One second before grace_start the status is still up, which pins the boundary precisely."
+  },
+  {
+    "test": "test_status_cron_grace",
+    "verdict": "VALID",
+    "reason": "The next hourly slot is 12:00 UTC, the current time equals it, and the 1-hour grace has not yet elapsed, so grace is correct."
+  },
+  {
+    "test": "test_status_cron_down",
+    "verdict": "VALID",
+    "reason": "With grace_start at 11:00 and a 30-minute grace, grace_end is 11:30, which is before the current time, so down is correct."
+  },
+  {
+    "test": "test_status_oncalendar_exhausted_stays_up",
+    "verdict": "VALID",
+    "reason": "A null grace_start makes get_status return up, which the test expects for an exhausted schedule."
+  },
+  {
+    "test": "test_status_started_within_grace_with_flag",
+    "verdict": "VALID",
+    "reason": "A last_start inside the grace window with with_started=True returns started."
+  },
+  {
+    "test": "test_status_started_within_grace_without_flag",
+    "verdict": "VALID",
+    "reason": "Without the flag, a recent last_start is ignored and the status stays up."
+  },
+  {
+    "test": "test_status_started_new_check_with_flag",
+    "verdict": "VALID",
+    "reason": "A new check with a recent last_start and the flag returns started."
+  },
+  {
+    "test": "test_status_started_new_check_without_flag",
+    "verdict": "VALID",
+    "reason": "Without the flag, a new check returns new even with a recent last_start."
+  },
+  {
+    "test": "test_status_down_when_start_exceeds_grace",
+    "verdict": "VALID",
+    "reason": "The last_start plus grace is one second in the past, so down is returned before the flag is considered."
+  },
+  {
+    "test": "test_status_down_when_start_exactly_grace_old",
+    "verdict": "VALID",
+    "reason": "At exactly last_start plus grace the >= check returns down."
+  },
+  {
+    "test": "test_status_start_overrides_paused_when_exceeding_grace",
+    "verdict": "VALID",
+    "reason": "The last_start check runs before the paused passthrough, so a paused check whose start has expired returns down, as the code does."
+  }
+]

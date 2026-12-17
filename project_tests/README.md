@@ -103,6 +103,41 @@ python project_tests/mutation/mutation_test.py hc/api/tests/test_check_model.py
 
 The maintainers also test this logic in other test files, so the comparison covers only one test file.
 
+## Experiments
+
+### Experiment 1: Does it help to tell the agent how to test?
+
+We asked the same AI agent (Sonnet) to write tests in two ways:
+
+- **Course prompt:** "write tests using input domain modeling and boundary values" (techniques from the course)
+- **Plain prompt:** "write tests for these two functions" (nothing else)
+
+Then both test files went through the same steps: the checker reviewed them, the generator fixed the wrong ones, and the mutation tester measured how many planted bugs they catch.
+
+| | Course prompt | Plain prompt |
+|---|---|---|
+| Number of tests | 98 | 33 |
+| Passed on the first try | 90 of 98 | 32 of 33 |
+| Wrong tests (found by the checker) | 4 | 1 |
+| Planted bugs caught (after fixing) | 34 of 35 | 34 of 35 |
+| Bug that was missed | wrong default value | wrong condition |
+
+What we found:
+
+1. **Both caught 34 of 35 bugs, but not the same ones.** Each prompt missed a different bug. Together they catch all 35.
+2. **The course technique found a bug the plain prompt missed.** The bug on line 324 only shows up when you combine two things: the type of check and its status. Input domain modeling tells you to combine characteristics like that, so the course prompt tested it. The plain prompt didn't.
+3. **More tests also means more mistakes.** The course prompt wrote 3 times more tests and tried harder cases (schedules, timezones), so it got 4 wrong instead of 1. The checker found all of them.
+4. **Limit of the experiment:** there are only 35 planted bugs, so both results are close to 100% and small differences can't be seen.
+
+Commands:
+
+```
+python project_tests/agentic/generator.py sonnet plain
+python project_tests/agentic/checker.py project_tests/agentic/generated/test_status_sonnet_plain.py haiku
+python project_tests/agentic/repair.py project_tests/agentic/generated/test_status_sonnet_plain.py project_tests/agentic/reports/review_test_status_sonnet_plain_by_haiku.json sonnet
+python project_tests/mutation/mutation_test.py project_tests/agentic/generated/test_status_sonnet_plain_repaired.py
+```
+
 ## Mapping to the course
 
 | Course material | Where it is used |
