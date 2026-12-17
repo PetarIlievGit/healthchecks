@@ -149,4 +149,30 @@ python project_tests/mutation/mutation_test.py project_tests/agentic/generated/t
 | Selenium: locators, waits, Page Object Model | Playwright E2E tests with page objects and auto-waiting |
 | API testing with Postman | API tests written as code with requests |
 
-New tools not covered in the course: pytest, Playwright, pytest-django, freezegun, Claude Code agents, mutation testing.
+### Experiment 2: Does a bigger model write better tests?
+
+We ran the same pipeline with the course prompt, but with the smaller and cheaper model (Haiku) as the generator, and compared it with Sonnet.
+
+| | Sonnet (course prompt) | Sonnet (plain prompt) | Haiku (course prompt) |
+|---|---|---|---|
+| Number of tests | 98 | 33 | 88 |
+| Passed on the first try | 90 of 98 | 32 of 33 | 88 of 88 |
+| Wrong tests (found by the checker) | 4 | 1 | 0 (1 weak) |
+| Planted bugs caught (after fixing) | 34 of 35 | 34 of 35 | 34 of 35 |
+| Bug that was missed | line 300 | line 324 | line 355 |
+
+What we found:
+
+1. **Every setup missed exactly one bug, and each missed a different one.** Combining the tests of any two setups catches all 35 bugs. Using several agents together works better than relying on one.
+2. **The smaller model made no mistakes.** All of Haiku's tests passed on the first try. Sonnet tried harder cases (schedules, timezones) and got 4 wrong.
+3. **Same result for much less.** Haiku is about 20 times cheaper per token and reached the same score.
+4. **Limit of the experiment:** Haiku also reviewed its own tests here. A model may be less critical of tests written in its own style.
+
+Commands:
+
+```
+python project_tests/agentic/generator.py haiku
+python project_tests/agentic/checker.py project_tests/agentic/generated/test_status_haiku.py haiku
+python project_tests/agentic/repair.py project_tests/agentic/generated/test_status_haiku.py project_tests/agentic/reports/review_test_status_haiku_by_haiku.json haiku
+python project_tests/mutation/mutation_test.py project_tests/agentic/generated/test_status_haiku_repaired.py
+```

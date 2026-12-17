@@ -1,0 +1,12 @@
+{
+  "killed": 34,
+  "total": 35,
+  "survived": [
+    {
+      "function": "get_status",
+      "line": 355,
+      "change": "False -> True",
+      "code": "def get_status(self, *, with_started: bool = True) -> str:"
+    }
+  ]
+}

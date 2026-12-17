@@ -1,0 +1,82 @@
+[
+  {
+    "test": "test_get_status_status_characteristic",
+    "verdict": "VALID",
+    "reason": "Each non-time status (up/new/paused/down) returns itself at T_BASE, matching get_status's early return and the up branch before the grace window."
+  },
+  {
+    "test": "test_get_status_kind_characteristic",
+    "verdict": "WEAK",
+    "reason": "It checks only one instant 30 minutes before the grace start, so a cron or oncalendar schedule computed a day too late would still pass; the boundary test covers that case better."
+  },
+  {
+    "test": "test_get_status_time_characteristic",
+    "verdict": "VALID",
+    "reason": "The six instants correctly map to up, grace and down for a simple check with 1h timeout and 30m grace, including the exact boundaries."
+  },
+  {
+    "test": "test_get_status_boundaries_for_every_kind",
+    "verdict": "VALID",
+    "reason": "All three kinds produce the same 13:00 grace start from a 12:00 ping, and the expected up/grace/down transitions match the >= comparisons in get_status."
+  },
+  {
+    "test": "test_get_status_non_up_status_ignores_time",
+    "verdict": "VALID",
+    "reason": "new, paused and down are returned directly regardless of time, which matches the early return in get_status."
+  },
+  {
+    "test": "test_get_status_last_start_and_with_started",
+    "verdict": "VALID",
+    "reason": "Covers the last_start cases on both sides of the start+grace boundary with and without with_started, matching the code's order of checks."
+  },
+  {
+    "test": "test_get_status_running_check_reports_started",
+    "verdict": "VALID",
+    "reason": "A running check reports 'started' for every status when with_started is set, because the last_start branch runs before the status check."
+  },
+  {
+    "test": "test_get_status_elapsed_start_reports_down",
+    "verdict": "VALID",
+    "reason": "An elapsed last_start yields 'down' for every status, as the code returns down before consulting status."
+  },
+  {
+    "test": "test_get_status_oncalendar_without_future_run_stays_up",
+    "verdict": "VALID",
+    "reason": "A past-only OnCalendar schedule raises StopIteration, which the code maps to NEVER and therefore 'up'."
+  },
+  {
+    "test": "test_get_grace_start_simple_is_last_ping_plus_timeout",
+    "verdict": "VALID",
+    "reason": "For a simple up check with no last_start, grace start is last_ping plus timeout, which the test checks across three timeout values."
+  },
+  {
+    "test": "test_get_grace_start_is_none_when_not_up",
+    "verdict": "VALID",
+    "reason": "new, paused and down checks have no grace start for every kind, matching the NEVER-to-None conversion."
+  },
+  {
+    "test": "test_get_grace_start_schedule_based",
+    "verdict": "VALID",
+    "reason": "Next cron and oncalendar runs are computed strictly after last_ping, including a Europe/Berlin case where the UTC result is 08:00 on Dec 18."
+  },
+  {
+    "test": "test_get_grace_start_with_started",
+    "verdict": "VALID",
+    "reason": "The min() with last_start is exercised with and without the flag, before, at and after the 13:00 grace start, matching the code."
+  },
+  {
+    "test": "test_get_grace_start_defaults_to_considering_last_start",
+    "verdict": "VALID",
+    "reason": "The default with_started=True makes an up check with last_start 12:20 return 12:20, which is what the code does."
+  },
+  {
+    "test": "test_get_grace_start_is_none_when_down_even_if_started",
+    "verdict": "VALID",
+    "reason": "A down check returns None even with a last_start and with_started=True, since the min() branch is skipped for down status."
+  },
+  {
+    "test": "test_get_grace_start_oncalendar_without_future_run_is_none",
+    "verdict": "VALID",
+    "reason": "A past-only OnCalendar schedule returns None from get_grace_start, matching the StopIteration-to-NEVER path."
+  }
+]
