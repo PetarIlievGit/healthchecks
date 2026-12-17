@@ -3,3 +3,5 @@ pytest-playwright
 pytest-django
 freezegun
 time-machine
+pytest-cov
+requests

@@ -1,0 +1,25 @@
+{
+  "get_grace_start": {
+    "lines": "19/20",
+    "branches": "6/8",
+    "missed_lines": [
+      335
+    ],
+    "missed_branches": [
+      [
+        324,
+        334
+      ],
+      [
+        334,
+        335
+      ]
+    ]
+  },
+  "get_status": {
+    "lines": "17/17",
+    "branches": "14/14",
+    "missed_lines": [],
+    "missed_branches": []
+  }
+}

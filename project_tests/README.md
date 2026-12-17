@@ -37,6 +37,9 @@ project_tests/
 ├── mutation/
 │   ├── mutation_test.py       mutation tester for get_status / get_grace_start
 │   └── reports/               mutation results (JSON)
+├── coverage/
+│   ├── coverage_report.py     line and branch coverage of get_status / get_grace_start
+│   └── reports/               coverage results (JSON)
 └── requirements.txt
 ```
 
@@ -203,6 +206,32 @@ python project_tests/agentic/checker.py project_tests/agentic/generated/test_sta
 python project_tests/agentic/score_checker.py project_tests/agentic/reports/review_test_status_planted_by_sonnet.json
 ```
 
+### Experiment 4: Does high coverage mean good tests?
+
+Coverage shows how much of the code the tests actually run: which lines are executed, and whether every `if` is tested both ways (true and false), which is called branch coverage. I measured it only for the two tested functions, `get_status` and `get_grace_start`, for all four test sets.
+
+| | Sonnet (course prompt) | Sonnet (plain prompt) | Haiku (course prompt) | Maintainers (`test_check_model.py`) |
+|---|---|---|---|---|
+| Lines run | 37 of 37 | 37 of 37 | 37 of 37 | 36 of 37 |
+| Branches run | 22 of 22 | 22 of 22 | 22 of 22 | 20 of 22 |
+| Planted bugs caught (Experiments 1 and 2) | 34 of 35 | 34 of 35 | 34 of 35 | 30 of 35 |
+
+What I found:
+
+1. **All three agent test sets run every line and every branch.** The maintainers' file misses one line (335) and two branches in `get_grace_start`: the case where a check has started a job and the earlier of the two times is returned.
+2. **100% coverage is not enough.** Every agent test set runs 100% of the code but still misses one planted bug. Running a line is not the same as checking its result: a test can execute a line and never notice that it returns the wrong value.
+3. **Coverage explains some of the maintainers' missed bugs, but not all.** Their 2 missed bugs on line 334 are in the branch they never run. Their other 3 missed bugs are in lines they do run, so coverage alone could not have found those gaps. Mutation testing did.
+4. **Conclusion:** coverage shows which code is never tested. Mutation testing shows whether the tested code is checked properly. I needed both.
+
+Commands:
+
+```
+python project_tests/coverage/coverage_report.py project_tests/agentic/generated/test_status_sonnet_repaired.py
+python project_tests/coverage/coverage_report.py project_tests/agentic/generated/test_status_sonnet_plain_repaired.py
+python project_tests/coverage/coverage_report.py project_tests/agentic/generated/test_status_haiku_repaired.py
+python project_tests/coverage/coverage_report.py hc/api/tests/test_check_model.py
+```
+
 ## Mapping to the course
 
 | Course material | Where it is used |
@@ -213,5 +242,4 @@ python project_tests/agentic/score_checker.py project_tests/agentic/reports/revi
 | Mockito | freezegun / time-machine replace the system clock |
 | Selenium: locators, waits, Page Object Model | Playwright E2E tests with page objects and auto-waiting |
 | API testing with Postman | API tests written as code with requests |
-
-New tools not covered in the course: pytest, Playwright, pytest-django, freezegun, Claude Code agents, mutation testing.
+| Graph coverage: edge and branch coverage (Exercises 4 and 5) | Experiment 4: line and branch coverage of get_status and get_grace_start |
