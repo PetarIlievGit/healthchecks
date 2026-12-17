@@ -1,0 +1,127 @@
+[
+  {
+    "test": "test_get_status_base_choice",
+    "verdict": "VALID",
+    "reason": "A simple check pinged 23h ago is correctly reported as up, and the expectation matches the timeout and grace arithmetic."
+  },
+  {
+    "test": "test_get_status_simple_up_time_boundaries",
+    "verdict": "VALID",
+    "reason": "Boundaries at timeout, timeout+grace and their one-second neighbours match the code's grace_start and grace_end comparisons, and the test passes."
+  },
+  {
+    "test": "test_get_status_non_up_statuses_are_returned_as_is",
+    "verdict": "VALID",
+    "reason": "new, paused and down statuses are returned unchanged regardless of ping age, which matches the early return in get_status."
+  },
+  {
+    "test": "test_get_status_non_up_with_started_flag_without_last_start",
+    "verdict": "VALID",
+    "reason": "Without last_start, with_started has no effect on new, paused or down checks, as the code does."
+  },
+  {
+    "test": "test_get_status_up_with_last_start",
+    "verdict": "VALID",
+    "reason": "The started/up/down transitions around last_start and grace match get_status, and the test passes."
+  },
+  {
+    "test": "test_get_status_non_up_with_last_start",
+    "verdict": "VALID",
+    "reason": "Non-up checks report started or down based on last_start and grace, consistent with the early-return branch in get_status."
+  },
+  {
+    "test": "test_get_status_with_started_flag_without_last_start",
+    "verdict": "VALID",
+    "reason": "An up simple check with no last_start reports grace and then down at the right elapsed times, which the code produces."
+  },
+  {
+    "test": "test_get_status_running_check_past_timeout_is_still_in_grace_when_not_started",
+    "verdict": "VALID",
+    "reason": "A running check past its timeout is reported as grace without with_started and started with it, matching the code's precedence."
+  },
+  {
+    "test": "test_get_status_cron_boundaries",
+    "verdict": "WRONG_EXPECTATION",
+    "reason": "For the hourly cron at now=12:00, the next expected ping is exactly 12:00, so grace begins at that instant and the code correctly returns grace, not up; the 60-minute-1s and 120-minute-1s cases also expect the wrong status."
+  },
+  {
+    "test": "test_get_status_oncalendar_boundaries",
+    "verdict": "WRONG_EXPECTATION",
+    "reason": "The hourly OnCalendar schedule has the same off-by-one-hour error: a ping at 11:30 makes 12:00 the grace start, so grace is correct rather than up, and a ping at 10:00:01 is down, not grace."
+  },
+  {
+    "test": "test_get_status_cron_in_other_timezone",
+    "verdict": "WRONG_EXPECTATION",
+    "reason": "The 14:00 Sofia schedule after a 15:00 Sofia ping on Dec 31 falls at 12:00 UTC on Jan 1, which is now, so grace is the correct status and the test expects up."
+  },
+  {
+    "test": "test_get_grace_start_base_choice",
+    "verdict": "VALID",
+    "reason": "For a simple check the grace start is last_ping plus timeout, and the test checks exactly that."
+  },
+  {
+    "test": "test_get_grace_start_non_up_without_last_start_is_none",
+    "verdict": "VALID",
+    "reason": "new, paused and down checks without last_start return None for every kind and with_started value, as the code does."
+  },
+  {
+    "test": "test_get_grace_start_simple_up_without_last_start",
+    "verdict": "VALID",
+    "reason": "An up simple check without last_start returns last_ping plus timeout regardless of with_started, which the code does."
+  },
+  {
+    "test": "test_get_grace_start_non_up_with_last_start",
+    "verdict": "VALID",
+    "reason": "new and paused checks return last_start when with_started is set and None otherwise, matching the code."
+  },
+  {
+    "test": "test_get_grace_start_down_ignores_last_start",
+    "verdict": "VALID",
+    "reason": "A down check returns None even with a last_start present, matching the status != down guard."
+  },
+  {
+    "test": "test_get_grace_start_simple_up_with_last_start",
+    "verdict": "VALID",
+    "reason": "The min() between last_start and last_ping plus timeout is checked on both sides of the boundary, and the test passes."
+  },
+  {
+    "test": "test_get_grace_start_cron_up",
+    "verdict": "VALID",
+    "reason": "A ping at 11:30 on an hourly cron gives a grace start of 12:00 UTC with zero utcoffset, which the code returns."
+  },
+  {
+    "test": "test_get_grace_start_cron_up_ping_exactly_on_schedule",
+    "verdict": "VALID",
+    "reason": "A ping exactly on the schedule advances to the next slot, which the code does via CronSim's strict next-occurrence."
+  },
+  {
+    "test": "test_get_grace_start_cron_timezone_converted_to_utc",
+    "verdict": "WRONG_EXPECTATION",
+    "reason": "The next 14:00 Sofia slot after a Dec 31 15:00 Sofia ping is Jan 1 at 12:00 UTC, which the code returns, so the expected Dec 31 date is wrong."
+  },
+  {
+    "test": "test_get_grace_start_cron_with_last_start_before_schedule",
+    "verdict": "VALID",
+    "reason": "last_start earlier than the next schedule wins with with_started and the scheduled time wins without it, matching the min() logic."
+  },
+  {
+    "test": "test_get_grace_start_oncalendar_up",
+    "verdict": "VALID",
+    "reason": "An hourly OnCalendar schedule after an 11:30 ping gives 12:00 UTC, which the code returns with zero utcoffset."
+  },
+  {
+    "test": "test_get_grace_start_oncalendar_with_last_start",
+    "verdict": "VALID",
+    "reason": "The OnCalendar grace start is the minimum of last_start and the next slot, consistent with the cron case, and the test passes."
+  },
+  {
+    "test": "test_get_grace_start_oncalendar_schedule_exhausted_returns_none",
+    "verdict": "VALID",
+    "reason": "A one-shot schedule already in the past yields StopIteration, which the code maps to NEVER and then None."
+  },
+  {
+    "test": "test_get_status_oncalendar_schedule_exhausted_stays_up",
+    "verdict": "VALID",
+    "reason": "An exhausted schedule gives a None grace start, so the check stays up indefinitely, which is the behaviour the code comment describes."
+  }
+]
