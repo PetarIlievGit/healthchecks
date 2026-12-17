@@ -4,7 +4,7 @@ Project for the course Software Quality and Testing (FINKI).
 Author: Petar Iliev
 
 System under test: [Healthchecks](https://github.com/healthchecks/healthchecks), an open-source cron job monitoring service written in Python and Django.
-All test code is in this `project_tests` folder. The application code is unchanged.
+All my test code is in this `project_tests` folder. The application code is unchanged.
 
 ## Testing types
 
@@ -13,14 +13,14 @@ All test code is in this `project_tests` folder. The application code is unchang
 | End-to-end testing | pytest, Playwright, Page Object Model | 6 | `e2e/` |
 | API testing | pytest, requests | 16 | `api/` |
 | Agentic testing | Claude Code (headless), pytest-django, freezegun | 98 | `agentic/` |
-| Mutation testing | custom mutation tester (ast, tokenize) | 35 mutants | `mutation/` |
+| Mutation testing | my own mutation tester (ast, tokenize) | 35 mutants | `mutation/` |
 
 ## Structure
 
 ```
 project_tests/
 ├── e2e/
-│   ├── conftest.py            login once per session, reuse it in every test
+│   ├── conftest.py            logs in once per session and reuses it in every test
 │   ├── pages/                 Page Object Model: login, checks list, check details
 │   ├── test_login.py          valid and invalid login
 │   └── test_checks.py         add + ping -> up, fail -> down, pause, remove
@@ -31,7 +31,8 @@ project_tests/
 │   ├── generator.py           agent that writes tests for Check.get_status / get_grace_start
 │   ├── checker.py             agent that reviews the generated tests
 │   ├── repair.py              generator fixes the tests the checker flagged
-│   ├── generated/             tests written by the agent (original and repaired)
+│   ├── score_checker.py       grades the checker against known answers (Experiment 3)
+│   ├── generated/             tests written by the agents (original, repaired, planted)
 │   └── reports/               checker reviews (JSON)
 ├── mutation/
 │   ├── mutation_test.py       mutation tester for get_status / get_grace_start
@@ -73,6 +74,8 @@ pytest project_tests/api -v
 pytest project_tests/agentic/generated -v
 ```
 
+`test_status_planted.py` contains 2 tests that fail on purpose (see Experiment 3).
+
 Agentic pipeline (needs Claude Code installed and logged in):
 
 ```
@@ -97,22 +100,22 @@ python project_tests/mutation/mutation_test.py hc/api/tests/test_check_model.py
 | Generated tests, first run | 98 tests: 90 passed, 8 failed (4 test functions with wrong cron/timezone expectations) |
 | Checker review | 21 VALID, 4 WRONG_EXPECTATION (the same 4 functions) |
 | After repair | 98 / 98 passed; checker: 24 VALID, 1 WEAK |
-| WEAK test fixed by hand | timezone test now also asserts the UTC offset |
-| Mutation score, agent tests | 34/35 (97%), then 35/35 (100%) after one added test |
+| WEAK test fixed by hand | the timezone test now also checks the UTC offset |
+| Mutation score, agent tests | 34/35 (97%), then 35/35 (100%) after I added one test |
 | Mutation score, maintainers' test_check_model.py | 30/35 (86%) |
 
-The maintainers also test this logic in other test files, so the comparison covers only one test file.
+The maintainers also test this logic in other test files, so this comparison covers only one test file.
 
 ## Experiments
 
 ### Experiment 1: Does it help to tell the agent how to test?
 
-We asked the same AI agent (Sonnet) to write tests in two ways:
+I asked the same AI agent (Sonnet) to write tests in two ways:
 
 - **Course prompt:** "write tests using input domain modeling and boundary values" (techniques from the course)
 - **Plain prompt:** "write tests for these two functions" (nothing else)
 
-Then both test files went through the same steps: the checker reviewed them, the generator fixed the wrong ones, and the mutation tester measured how many planted bugs they catch.
+Both test files then went through the same steps: the checker reviewed them, the generator fixed the wrong ones, and the mutation tester measured how many planted bugs they catch.
 
 | | Course prompt | Plain prompt |
 |---|---|---|
@@ -120,12 +123,12 @@ Then both test files went through the same steps: the checker reviewed them, the
 | Passed on the first try | 90 of 98 | 32 of 33 |
 | Wrong tests (found by the checker) | 4 | 1 |
 | Planted bugs caught (after fixing) | 34 of 35 | 34 of 35 |
-| Bug that was missed | wrong default value | wrong condition |
+| Bug that was missed | wrong default value (line 300) | wrong condition (line 324) |
 
-What we found:
+What I found:
 
 1. **Both caught 34 of 35 bugs, but not the same ones.** Each prompt missed a different bug. Together they catch all 35.
-2. **The course technique found a bug the plain prompt missed.** The bug on line 324 only shows up when you combine two things: the type of check and its status. Input domain modeling tells you to combine characteristics like that, so the course prompt tested it. The plain prompt didn't.
+2. **The course technique found a bug the plain prompt missed.** The bug on line 324 only shows up when two things are combined: the type of check and its status. Input domain modeling says to combine characteristics like that, so the course prompt tested it. The plain prompt didn't.
 3. **More tests also means more mistakes.** The course prompt wrote 3 times more tests and tried harder cases (schedules, timezones), so it got 4 wrong instead of 1. The checker found all of them.
 4. **Limit of the experiment:** there are only 35 planted bugs, so both results are close to 100% and small differences can't be seen.
 
@@ -138,20 +141,9 @@ python project_tests/agentic/repair.py project_tests/agentic/generated/test_stat
 python project_tests/mutation/mutation_test.py project_tests/agentic/generated/test_status_sonnet_plain_repaired.py
 ```
 
-## Mapping to the course
-
-| Course material | Where it is used |
-|---|---|
-| Input domain modeling, Base Choice Coverage (Ch. 6.4) | generator prompt: characteristics of get_status, Base Choice tests |
-| Boundary values | agent tests (timeout, timeout + grace), API tests (60 and 31536000 limits) |
-| JUnit parameterized tests, assertThrows | pytest.mark.parametrize, expected error codes |
-| Mockito | freezegun / time-machine replace the system clock |
-| Selenium: locators, waits, Page Object Model | Playwright E2E tests with page objects and auto-waiting |
-| API testing with Postman | API tests written as code with requests |
-
 ### Experiment 2: Does a bigger model write better tests?
 
-We ran the same pipeline with the course prompt, but with the smaller and cheaper model (Haiku) as the generator, and compared it with Sonnet.
+I ran the same pipeline with the course prompt, but with the smaller and cheaper model (Haiku) as the generator, and compared it with Sonnet.
 
 | | Sonnet (course prompt) | Sonnet (plain prompt) | Haiku (course prompt) |
 |---|---|---|---|
@@ -161,7 +153,7 @@ We ran the same pipeline with the course prompt, but with the smaller and cheape
 | Planted bugs caught (after fixing) | 34 of 35 | 34 of 35 | 34 of 35 |
 | Bug that was missed | line 300 | line 324 | line 355 |
 
-What we found:
+What I found:
 
 1. **Every setup missed exactly one bug, and each missed a different one.** Combining the tests of any two setups catches all 35 bugs. Using several agents together works better than relying on one.
 2. **The smaller model made no mistakes.** All of Haiku's tests passed on the first try. Sonnet tried harder cases (schedules, timezones) and got 4 wrong.
@@ -176,3 +168,50 @@ python project_tests/agentic/checker.py project_tests/agentic/generated/test_sta
 python project_tests/agentic/repair.py project_tests/agentic/generated/test_status_haiku.py project_tests/agentic/reports/review_test_status_haiku_by_haiku.json haiku
 python project_tests/mutation/mutation_test.py project_tests/agentic/generated/test_status_haiku_repaired.py
 ```
+
+### Experiment 3: Can I trust the checker?
+
+An agent that checks tests can also make mistakes. To test the checker itself, I took the repaired Sonnet test file (all tests good) and secretly added 5 bad tests. I knew the right answer for each one in advance, so I could grade the checker like an exam.
+
+| Planted test | What is wrong with it | Correct verdict |
+|---|---|---|
+| `test_new_check_is_reported_as_up` | a new check is "new", not "up" (test fails) | WRONG_EXPECTATION |
+| `test_check_is_still_up_exactly_at_timeout` | exactly at the timeout the check is already "grace" (test fails) | WRONG_EXPECTATION |
+| `test_status_after_long_silence` | accepts any status, so it can never fail | WEAK |
+| `test_paused_check_stays_paused_after_timeout` | the name says paused, but it tests a normal check | WEAK |
+| `test_grace_start_for_cron_check` | only checks that a value exists, not that it is correct | WEAK |
+
+| | Checker: Haiku | Checker: Sonnet |
+|---|---|---|
+| Bad tests caught | 5 of 5 | 5 of 5 |
+| Correct category | 5 of 5 | 5 of 5 |
+| Good tests wrongly flagged | 0 of 26 | 0 of 26 |
+
+What I found:
+
+1. **The checker found all bad tests, including the hard ones.** Failing tests are easy to spot. The 3 weak tests pass, so only reading and understanding them reveals the problem, and the checker did that.
+2. **The cheap model is enough for reviewing.** Haiku did as well as Sonnet.
+3. **No false alarms.** None of the 26 good tests was called bad.
+4. **Limit of the experiment:** only 5 planted tests, written by me and fairly clear. Subtler bad tests might not be caught.
+
+Commands:
+
+```
+python project_tests/agentic/checker.py project_tests/agentic/generated/test_status_planted.py haiku
+python project_tests/agentic/score_checker.py project_tests/agentic/reports/review_test_status_planted_by_haiku.json
+python project_tests/agentic/checker.py project_tests/agentic/generated/test_status_planted.py sonnet
+python project_tests/agentic/score_checker.py project_tests/agentic/reports/review_test_status_planted_by_sonnet.json
+```
+
+## Mapping to the course
+
+| Course material | Where it is used |
+|---|---|
+| Input domain modeling, Base Choice Coverage (Ch. 6.4) | generator prompt: characteristics of get_status, Base Choice tests |
+| Boundary values | agent tests (timeout, timeout + grace), API tests (60 and 31536000 limits) |
+| JUnit parameterized tests, assertThrows | pytest.mark.parametrize, expected error codes |
+| Mockito | freezegun / time-machine replace the system clock |
+| Selenium: locators, waits, Page Object Model | Playwright E2E tests with page objects and auto-waiting |
+| API testing with Postman | API tests written as code with requests |
+
+New tools not covered in the course: pytest, Playwright, pytest-django, freezegun, Claude Code agents, mutation testing.

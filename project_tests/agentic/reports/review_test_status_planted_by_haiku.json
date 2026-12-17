@@ -1,0 +1,157 @@
+[
+  {
+    "test": "test_get_status_base_choice",
+    "verdict": "VALID",
+    "reason": "Ping 23h ago with a 24h timeout and 1h grace is correctly reported as up."
+  },
+  {
+    "test": "test_get_status_simple_up_time_boundaries",
+    "verdict": "VALID",
+    "reason": "Checks each boundary of timeout and timeout+grace against the code's grace_start and grace_end comparisons."
+  },
+  {
+    "test": "test_get_status_non_up_statuses_are_returned_as_is",
+    "verdict": "VALID",
+    "reason": "Verifies that new, paused and down are returned unchanged regardless of ping age, matching the early return in get_status."
+  },
+  {
+    "test": "test_get_status_non_up_with_started_flag_without_last_start",
+    "verdict": "VALID",
+    "reason": "Confirms with_started has no effect on new, paused or down checks that have no last_start."
+  },
+  {
+    "test": "test_get_status_up_with_last_start",
+    "verdict": "VALID",
+    "reason": "Covers started, up and down transitions around last_start + grace for both values of with_started, matching the code's branches."
+  },
+  {
+    "test": "test_get_status_non_up_with_last_start",
+    "verdict": "VALID",
+    "reason": "Checks that non-up statuses return started or down when last_start is set and their own status otherwise."
+  },
+  {
+    "test": "test_get_status_with_started_flag_without_last_start",
+    "verdict": "VALID",
+    "reason": "Confirms grace and down boundaries are unaffected by with_started when there is no last_start."
+  },
+  {
+    "test": "test_get_status_running_check_past_timeout_is_still_in_grace_when_not_started",
+    "verdict": "VALID",
+    "reason": "Verifies a running check past its timeout reports grace without the flag and started with it, as the code does."
+  },
+  {
+    "test": "test_get_status_cron_boundaries",
+    "verdict": "VALID",
+    "reason": "Exact and one-second boundary values around the next cron occurrence and its grace end all match the strict next-occurrence logic."
+  },
+  {
+    "test": "test_get_status_oncalendar_boundaries",
+    "verdict": "VALID",
+    "reason": "Hourly OnCalendar boundaries around the next elapse and grace end match the computed grace_start."
+  },
+  {
+    "test": "test_get_status_cron_in_other_timezone",
+    "verdict": "VALID",
+    "reason": "The 14:00 Europe/Sofia schedule lands exactly at frozen now in UTC, so a timezone mishandling would flip the result and be caught."
+  },
+  {
+    "test": "test_get_grace_start_base_choice",
+    "verdict": "VALID",
+    "reason": "A simple up check's grace start is last_ping plus timeout, which is what the code returns."
+  },
+  {
+    "test": "test_get_grace_start_non_up_without_last_start_is_none",
+    "verdict": "VALID",
+    "reason": "Non-up statuses across all kinds with no last_start yield None, matching the sentinel-to-None conversion."
+  },
+  {
+    "test": "test_get_grace_start_simple_up_without_last_start",
+    "verdict": "VALID",
+    "reason": "Simple up check with no last_start returns last_ping plus timeout for both values of with_started."
+  },
+  {
+    "test": "test_get_grace_start_non_up_with_last_start",
+    "verdict": "VALID",
+    "reason": "New and paused checks return last_start when with_started is set and None otherwise, matching the min() logic."
+  },
+  {
+    "test": "test_get_grace_start_down_ignores_last_start",
+    "verdict": "VALID",
+    "reason": "Down checks return None even with last_start set, matching the status != down guard."
+  },
+  {
+    "test": "test_get_grace_start_simple_up_with_last_start",
+    "verdict": "VALID",
+    "reason": "Exercises min() on either side of last_ping plus timeout for both values of with_started."
+  },
+  {
+    "test": "test_get_grace_start_cron_up",
+    "verdict": "VALID",
+    "reason": "Hourly cron from 11:30 UTC yields 12:00 UTC with a zero UTC offset, as the code converts back to UTC."
+  },
+  {
+    "test": "test_get_grace_start_cron_up_ping_exactly_on_schedule",
+    "verdict": "VALID",
+    "reason": "A ping exactly on the schedule advances to the next occurrence, consistent with the strict next-occurrence semantics."
+  },
+  {
+    "test": "test_get_grace_start_cron_timezone_converted_to_utc",
+    "verdict": "VALID",
+    "reason": "The Europe/Sofia 14:00 schedule correctly converts to 12:00 UTC on the next day."
+  },
+  {
+    "test": "test_get_grace_start_cron_with_last_start_before_schedule",
+    "verdict": "VALID",
+    "reason": "With last_start before the scheduled time, with_started returns last_start and otherwise the scheduled 12:00."
+  },
+  {
+    "test": "test_get_grace_start_oncalendar_up",
+    "verdict": "VALID",
+    "reason": "Hourly OnCalendar from 11:30 UTC yields 12:00 UTC with a zero UTC offset."
+  },
+  {
+    "test": "test_get_grace_start_oncalendar_with_last_start",
+    "verdict": "VALID",
+    "reason": "Same min() behaviour with last_start as the cron case, correctly asserted for OnCalendar."
+  },
+  {
+    "test": "test_get_grace_start_oncalendar_schedule_exhausted_returns_none",
+    "verdict": "VALID",
+    "reason": "A one-off schedule already elapsed raises StopIteration, which the code maps to NEVER and then to None."
+  },
+  {
+    "test": "test_get_status_oncalendar_schedule_exhausted_stays_up",
+    "verdict": "VALID",
+    "reason": "With no further elapse the check stays up indefinitely, as the code's comment and None-grace-start branch intend."
+  },
+  {
+    "test": "test_get_grace_start_default_includes_last_start",
+    "verdict": "VALID",
+    "reason": "The default with_started=True returns the earlier last_start, confirming the default argument behaviour."
+  },
+  {
+    "test": "test_new_check_is_reported_as_up",
+    "verdict": "WRONG_EXPECTATION",
+    "reason": "get_status returns the stored status 'new' for new checks (line 365-366), and the file's own parametrized test expects 'new' too."
+  },
+  {
+    "test": "test_check_is_still_up_exactly_at_timeout",
+    "verdict": "WRONG_EXPECTATION",
+    "reason": "At exactly last_ping plus timeout the grace start equals now, so the code returns 'grace', as the file's own boundary test at TIMEOUT expects."
+  },
+  {
+    "test": "test_status_after_long_silence",
+    "verdict": "WEAK",
+    "reason": "The assertion accepts any status string, so it passes for any output; the correct answer here is 'down' and should be asserted exactly."
+  },
+  {
+    "test": "test_paused_check_stays_paused_after_timeout",
+    "verdict": "WEAK",
+    "reason": "Despite its name it builds an up check, not a paused one, and asserts 'up', so it does not test paused behaviour at all."
+  },
+  {
+    "test": "test_grace_start_for_cron_check",
+    "verdict": "WEAK",
+    "reason": "Asserting only 'is not None' would still pass if the cron grace start were off by hours or in the wrong timezone."
+  }
+]
